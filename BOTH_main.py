@@ -151,6 +151,7 @@ if __name__ == '__main__':
             # Create multiple instances of the same environment, since the environments update after every round
             multi_round_envs = [MultiRoundSchedulingEnv(problem, team) for i in range(batch_size)]
 
+            # For each problem instance, create batch_size scheduling environments. Each environment independently runs a scheduling optimization, and the best solution is selected from the batch_size results.
             for i_b in range(batch_size):
             # print('Batch_size:{},step_count:{}'.format(i_b, step_count))
                 
@@ -184,7 +185,7 @@ if __name__ == '__main__':
 
                 task_order, worker_order = scheduler.generate_action()
 
-                # Initializes the action space
+                # Initializes the filtered action space
                 discvars = {'tasks': task_order, 'workers': worker_order}
                 action_dim = len(discvars) * num_tasks
 
@@ -201,7 +202,7 @@ if __name__ == '__main__':
                 # kernel = WhiteKernel(noise_level=1) + ExpSineSquared(length_scale=1.0, periodicity=1.0)
 
                 # Initialize the Bayesian optimizer
-                optimizer = ContextualBayesianOptimization(all_actions_dict=discvars, 
+                optimizer = ContextualBayesianOptimization(candidate_actions_dict=discvars, 
                                                             contexts=contexts, kernel=kernel,
                                                             contexts_dim=context_dim, 
                                                             actions_dim=action_dim, 

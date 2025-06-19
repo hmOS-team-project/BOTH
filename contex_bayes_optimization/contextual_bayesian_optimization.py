@@ -5,10 +5,10 @@ from .gp_util import acq_max
 from sklearn.gaussian_process import GaussianProcessRegressor
 
 class ContextualBayesianOptimization():
-    def __init__(self, all_actions_dict, contexts, kernel, contexts_dim, actions_dim, 
+    def __init__(self, candidate_actions_dict, contexts, kernel, contexts_dim, actions_dim, 
                  embedding_dim, noise=1e-6, points=[], rewards=[], init_random=5):
         
-        self._space = ActionSpace(all_actions_dict, contexts, contexts_dim, actions_dim, embedding_dim)
+        self._space = ActionSpace(candidate_actions_dict, contexts, contexts_dim, actions_dim, embedding_dim)
         self.init_random = init_random
         
         if len(points) > 0:
@@ -73,7 +73,7 @@ class ContextualBayesianOptimization():
         suggestion = acq_max(
             ac=utility_function.utility,
             gp=self._gp,
-            all_discr_actions=self._space._allActions,
+            all_discr_actions=self._space._candidateActions,
             context=context)
 
         return self._space.array_to_action(suggestion)

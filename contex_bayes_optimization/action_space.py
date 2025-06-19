@@ -8,24 +8,24 @@ class ActionSpace(object):
         # Get the name of the parameters
         self._action_keys = discvars.keys()
         self._context_keys = contexts.keys()
-        # 设置 bounds，确保其长度与 length_scale 一致
+        # Set bounds to ensure its length is consistent with length_scale
         self._bounds = [(1e-2, 1e2)] * (contexts_dim + actions_dim)
         self.actions_dim = actions_dim
         self.contexts_dim = contexts_dim
         self.embedding_dim = embedding_dim
-        # 提取所有 [task, worker] 组合列表
+        # Extract all [task, worker] combination lists
         # combinations = [[{'task': i, 'worker': j} for j in bound['domain']] for i, bound in enumerate(discvars)]
-        # 使用列表推导式将其转化为所需的数组形式
+        # Use list comprehension to convert to the required array format
         # allList = [[[entry['task'], entry['worker']] for entry in sublist] for sublist in combinations]
-        # allActions = np.array(allList)
         allList = [discvars[k] for k in discvars.keys()]
-        allActions = np.array(list(product(*allList)))
+        # Only keep filtered (valid) actions instead of all possible actions
+        filteredActions = np.array(list(product(*allList)))
 
-        # 将 allActions 转化为形状 (10000, 18) 的数组
-        reshaped_actions = allActions.reshape(10000, -1)
-        self._allActions = reshaped_actions
+        # Convert filteredActions to an array of shape (900, 18)
+        reshaped_actions = filteredActions.reshape(900, -1)
+        self._candidateActions = reshaped_actions
 
-        # preallocated memory for X and Y points
+        # Preallocated memory for X and Y points
         self._context = np.empty(shape=(0, self.contexts_dim))
         self._action = np.empty(shape=(0, self.actions_dim))
         self._context_action = np.empty(shape=(0, self.actions_dim + self.contexts_dim))
@@ -36,10 +36,10 @@ class ActionSpace(object):
         assert len(self._action) == len(self._context)
         return len(self._reward)
 
-    # @property是Python中用于创建属性的装饰器（decorator）->允许将一个方法转换为一个类的属性，从而可以像访问属性一样访问此方法，而不需调用
+    # @property is a Python decorator for creating properties, allowing a method to be accessed like an attribute
     @property
     def actions(self):
-        return self._allActions
+        return self._candidateActions
     
     @property
     def empty(self):
@@ -123,7 +123,7 @@ class ActionSpace(object):
                 "Size of array ({}) is different than the ".format(len(x)) +
                 "expected number of parameters ({}).".format(len(self._context_keys))
             )
-        # 遍历x的键值对，并将值赋给context中的相应键
+        # Traverse the key-value pairs of x and assign the values to the corresponding keys in context
         return x
         # return dict(zip(self._context_keys, x))
 
@@ -141,8 +141,8 @@ class ActionSpace(object):
 
 
     def random_sample(self):
-        rand_idx = np.random.randint(len(self._allActions))
-        action_sample = self._allActions[rand_idx, :]
+        rand_idx = np.random.randint(len(self._candidateActions))
+        action_sample = self._candidateActions[rand_idx, :]
         # action_sample = action_sample.reshape(self.action_dim, len(action_sample) // self.action_dim)
         # return self._allActions[rand_idx, :]
         return action_sample
@@ -152,7 +152,7 @@ class ActionSpace(object):
         """Get all reward values found and corresponding parameters."""
         # context = [dict(zip(self._context_keys, p)) for p in self.context]
         # action = [dict(zip(self._action_keys, p)) for p in self.action]
-        # 定义各个键对应的长度
+        # Define the length for each key
         context_key_lengths = {'task': self.embedding_dim, 'worker': self.embedding_dim, 'state': self.embedding_dim}
         # context = {key: np.empty((self.context.shape[0], length)) for key, length in context_key_lengths.items()}
         context = {key: self.context[:, i * context_key_lengths[key]: (i + 1) * context_key_lengths[key]]
@@ -167,7 +167,6 @@ class ActionSpace(object):
         a = np.column_stack((action['tasks'], action['workers']))
         c = np.column_stack((context['task'], context['worker'], context['state']))
 
-        # 构造 res 字典
+        # Construct the res dictionary
         res_dict = {'reward': r, 'action': a, 'context': c}
         return res_dict
-
